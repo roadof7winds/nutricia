@@ -1,5 +1,6 @@
 const CACHE_NAME = "pocket-nutritionist-v1";
-const APP_SHELL = ["/", "/manifest.json", "/icon.svg"];
+const APP_BASE = "/nutricia/";
+const APP_SHELL = [APP_BASE, `${APP_BASE}manifest.json`, `${APP_BASE}icon.svg`];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -30,7 +31,7 @@ self.addEventListener("fetch", (event) => {
       } catch {
         const cached = await caches.match(request);
         if (cached) return cached;
-        if (request.mode === "navigate") return (await caches.match("/")) ?? Response.error();
+        if (request.mode === "navigate") return (await caches.match(APP_BASE)) ?? Response.error();
         return Response.error();
       }
     })(),

@@ -16,6 +16,14 @@ npm run build
 npm run preview
 ```
 
+## Публикация на GitHub Pages
+
+Workflow `.github/workflows/pages.yml` автоматически собирает `main` и публикует `dist` на GitHub Pages. В репозитории открой **Settings → Pages → Build and deployment**, выбери источник **GitHub Actions**. После успешного запуска сайт доступен по адресу <https://roadof7winds.github.io/nutricia/>.
+
+На телефоне открой ссылку и выбери в меню браузера **Добавить на главный экран** (iPhone: Safari → Поделиться → На экран «Домой»; Android: Chrome → ⋮ → Установить приложение / Добавить на главный экран).
+
+Данные приложения остаются в localStorage конкретного браузера и автоматически между компьютером и телефоном не синхронизируются.
+
 ## Структура
 
 - `src/types/index.ts` — типы профиля, продуктов и записей.
