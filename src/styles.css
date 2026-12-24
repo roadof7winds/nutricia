@@ -83,6 +83,10 @@ h2 { color: var(--ink); font-weight: 560; }
 .recommendation-content .eyebrow { margin: 2px 0 6px; color: #81947c; }
 .recommendation-content h2 { margin-bottom: 7px; font-size: 16px; letter-spacing: -.3px; }
 .recommendation-content > p:not(.eyebrow) { max-width: 600px; margin: 0 0 11px; color: #667366; font-size: 12px; line-height: 1.65; }
+.recommendation-items { display: grid; gap: 6px; margin: 0 0 10px; }
+.recommendation-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 10px; border: 1px solid #e1eadd; border-radius: 9px; background: rgb(255 255 255 / 54%); }
+.recommendation-item strong { color: #526553; font-size: 10px; font-weight: 600; }
+.recommendation-item span { color: #849184; font-size: 9px; }
 .inventory-note { display: inline-flex; gap: 5px; align-items: center; color: #859482; font-size: 9px; }
 .entry-count { display: inline-grid; min-width: 20px; height: 20px; place-items: center; margin-left: 3px; border-radius: 50%; color: #788674; background: #e9eee6; font-size: 10px; vertical-align: 1px; }
 .today-total { display: inline-flex; gap: 5px; align-items: center; color: #839080; font-size: 11px; }
@@ -99,6 +103,10 @@ h2 { color: var(--ink); font-weight: 560; }
 .entry-title-row strong { overflow: hidden; color: #465148; font-size: 11px; font-weight: 590; text-overflow: ellipsis; white-space: nowrap; }
 .entry-title-row span { flex-shrink: 0; color: #a3aaa3; font-size: 9px; }
 .entry-main > p { margin: 4px 0 0; color: #9ba39b; font-size: 9px; }
+.confidence-tag { display: inline-block; margin-top: 4px; padding: 3px 6px; border-radius: 6px; color: #758b73; background: #f0f5ee; font-size: 8px; }
+.confidence-low { color: #a2765e; background: #fbf1e9; }
+.confidence-high { color: #6d8970; background: #edf4ec; }
+.entry-assumption { margin: 8px 0 0; padding: 7px 8px; border-radius: 7px; color: #858f85; background: #f6f7f4; font-size: 9px; line-height: 1.5; }
 .entry-actions { display: flex; align-items: center; gap: 6px; }
 .entry-actions > strong { color: #566456; font-size: 11px; white-space: nowrap; }
 .entry-actions > strong small { color: #9da69d; font-size: 9px; font-weight: 450; }

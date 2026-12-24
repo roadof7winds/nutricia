@@ -25,6 +25,8 @@ export type FoodLogEntry = {
   nutrition: Nutrition;
   meal: MealType;
   createdAt: string;
+  confidence?: Confidence;
+  assumption?: string;
 };
 
 export type DailyTargets = Nutrition & {
@@ -62,6 +64,39 @@ export type ParsedFood = {
   nutrition: Nutrition;
 };
 
+export type Confidence = "high" | "medium" | "low";
+
+export type AnalyzedFood = ParsedFood & {
+  confidence: Confidence;
+  assumption: string;
+};
+
+export type SuggestedFood = {
+  product_name: string;
+  recommended_weight_g: number;
+  nutrition: Nutrition;
+};
+
+export type RemainingPlan = {
+  message: string;
+  suggested_items: SuggestedFood[];
+};
+
+export type MealAnalysis = {
+  parsed_items: AnalyzedFood[];
+  meal_totals: Nutrition;
+  remaining_after_meal: Nutrition;
+  remaining_plan: RemainingPlan;
+};
+
+export type MealAnalysisInput = {
+  text: string;
+  targets: Nutrition;
+  consumed: Nutrition;
+  availableProducts: Food[];
+  settings: AppSettings;
+};
+
 export type AIParser = {
-  parseMealText: (text: string, apiKey: string, endpoint: string, model: string) => Promise<ParsedFood[]>;
+  analyzeMeal: (input: MealAnalysisInput) => Promise<MealAnalysis>;
 };

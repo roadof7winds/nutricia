@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CalendarDays, Leaf, UserRound, Utensils } from "lucide-react";
-import type { Food, FoodLogEntry, MealType, StoredData } from "./types";
+import type { Food, FoodLogEntry, MealAnalysis, MealType, Nutrition, RemainingPlan, StoredData } from "./types";
 import { aiParser, generateRecommendation } from "./services/aiParser";
 import { entriesForDate, exportData, importData, loadData, localDateKey, saveData, todayKey } from "./db/storage";
 import { getTargets, nutritionForGrams, remainingNutrition, sumNutrition } from "./utils/nutritionCalc";
@@ -10,16 +10,30 @@ import Profile from "./components/Profile";
 
 type Tab = "today" | "foods" | "profile";
 type Notice = { id: number; text: string };
+type MealPlanState = {
+  date: string;
+  targetKey: string;
+  availableKey: string;
+  remaining: Nutrition;
+  plan: RemainingPlan;
+};
 
 const createId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+const nutritionKey = (nutrition: Nutrition) => JSON.stringify(nutrition);
+const sameNutrition = (left: Nutrition, right: Nutrition) =>
+  left.calories === right.calories
+  && Math.abs(left.protein - right.protein) < 0.11
+  && Math.abs(left.fat - right.fat) < 0.11
+  && Math.abs(left.carbs - right.carbs) < 0.11;
 
 export default function App() {
   const [data, setData] = useState<StoredData>(() => loadData());
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const [tab, setTab] = useState<Tab>("today");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [recommendationError, setRecommendationError] = useState("");
-  const [recommendationLoading, setRecommendationLoading] = useState(false);
+  const [mealPlan, setMealPlan] = useState<MealPlanState | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const showNotice = (text: string) => {
@@ -41,48 +55,60 @@ export default function App() {
   const consumed = useMemo(() => sumNutrition(todayEntries), [todayEntries]);
   const targets = getTargets(data.profile);
   const remaining = remainingNutrition(targets, consumed);
-  const [recommendation, setRecommendation] = useState("");
+  const targetKey = nutritionKey(targets);
+  const availableKey = data.foods.filter((food) => food.available).map((food) => food.id).sort().join("|");
+  const currentMealPlan = mealPlan
+    && mealPlan.date === currentDate
+    && mealPlan.targetKey === targetKey
+    && mealPlan.availableKey === availableKey
+    && sameNutrition(mealPlan.remaining, remaining)
+    ? mealPlan.plan
+    : generateRecommendation(remaining, data.foods);
 
-  useEffect(() => {
-    let active = true;
-    setRecommendationLoading(true);
-    setRecommendationError("");
-    const timer = window.setTimeout(() => {
-      void generateRecommendation(remaining, data.foods, data.settings)
-        .then((result) => {
-          if (active) setRecommendation(result);
-        })
-        .catch((cause: unknown) => {
-          if (active) setRecommendationError(cause instanceof Error ? cause.message : "Не удалось получить рекомендацию.");
-        })
-        .finally(() => {
-          if (active) setRecommendationLoading(false);
-        });
-    }, 350);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [remaining.calories, remaining.protein, remaining.fat, remaining.carbs, data.foods, data.settings]);
-
-  const handleAddMeal = async (text: string, meal: MealType) => {
+  const handleAddMeal = async (text: string, meal: MealType): Promise<boolean> => {
     setBusy(true);
     setError("");
+    const sourceData = data;
     try {
-      const parsed = await aiParser.parseMealText(text, data.settings.apiKey, data.settings.apiEndpoint, data.settings.model);
+      const analysis: MealAnalysis = await aiParser.analyzeMeal({
+        text,
+        targets: {
+          calories: targets.calories,
+          protein: targets.protein,
+          fat: targets.fat,
+          carbs: targets.carbs,
+        },
+        consumed,
+        availableProducts: data.foods.filter((food) => food.available),
+        settings: data.settings,
+      });
+      if (dataRef.current !== sourceData) {
+        throw new Error("Профиль, дневник или корзина изменились во время разбора. Повтори ввод, чтобы пересчитать остаток.");
+      }
       const createdAt = new Date().toISOString();
-      const entries: FoodLogEntry[] = parsed.map((item) => ({
+      const entries: FoodLogEntry[] = analysis.parsed_items.map((item) => ({
         id: createId(),
         name: item.name,
         grams: item.grams,
         nutrition: item.nutrition,
         meal,
         createdAt,
+        confidence: item.confidence,
+        assumption: item.assumption,
       }));
       persist({ ...data, entries: [...data.entries, ...entries] });
+      setMealPlan({
+        date: currentDate,
+        targetKey,
+        availableKey,
+        remaining: analysis.remaining_after_meal,
+        plan: analysis.remaining_plan,
+      });
       showNotice(`${entries.length} ${entries.length === 1 ? "продукт добавлен" : "продукта добавлено"} в дневник`);
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не удалось разобрать запись. Попробуй ещё раз.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -155,9 +181,7 @@ export default function App() {
               onUpdateNutrition={updateEntryNutrition}
               onDelete={(id) => persist({ ...data, entries: data.entries.filter((entry) => entry.id !== id) })}
               onRepeatBreakfast={repeatBreakfast}
-              recommendation={recommendation}
-              recommendationError={recommendationError}
-              recommendationLoading={recommendationLoading}
+              recommendationPlan={currentMealPlan}
               busy={busy}
               error={error}
             />

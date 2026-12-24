@@ -1,19 +1,17 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, CircleHelp, Flame, Send, Sparkles, Trash2 } from "lucide-react";
-import type { DailyTargets, FoodLogEntry, MealType, Nutrition } from "../types";
+import type { DailyTargets, FoodLogEntry, MealType, Nutrition, RemainingPlan } from "../types";
 
 type Props = {
   targets: DailyTargets;
   consumed: Nutrition;
   entries: FoodLogEntry[];
-  onAdd: (text: string, meal: MealType) => Promise<void>;
+  onAdd: (text: string, meal: MealType) => Promise<boolean>;
   onUpdateGrams: (id: string, grams: number) => void;
   onUpdateNutrition: (id: string, key: keyof Nutrition, value: number) => void;
   onDelete: (id: string) => void;
   onRepeatBreakfast: () => void;
-  recommendation: string;
-  recommendationError: string;
-  recommendationLoading: boolean;
+  recommendationPlan: RemainingPlan;
   busy: boolean;
   error: string;
 };
@@ -54,7 +52,7 @@ const formatTime = (date: string): string =>
   new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date(date));
 
 export default function Today({
-  targets, consumed, entries, onAdd,   onUpdateGrams, onUpdateNutrition, onDelete, onRepeatBreakfast, recommendation, recommendationError, recommendationLoading, busy, error,
+  targets, consumed, entries, onAdd, onUpdateGrams, onUpdateNutrition, onDelete, onRepeatBreakfast, recommendationPlan, busy, error,
 }: Props) {
   const [text, setText] = useState("");
   const [meal, setMeal] = useState<MealType>("Завтрак");
@@ -63,8 +61,7 @@ export default function Today({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!text.trim() || busy) return;
-    await onAdd(text.trim(), meal);
-    setText("");
+    if (await onAdd(text.trim(), meal)) setText("");
   };
 
   return (
@@ -139,9 +136,17 @@ export default function Today({
         <div className="recommendation-content">
           <p className="eyebrow">БЕРЕЖНАЯ ПОДСКАЗКА</p>
           <h2>Что доесть сегодня</h2>
-          <p>{recommendation}</p>
-          {recommendationLoading && <span className="inventory-note">Подбираю идею…</span>}
-          {recommendationError && <p className="inline-error" role="alert">{recommendationError}</p>}
+          <p>{recommendationPlan.message}</p>
+          {recommendationPlan.suggested_items.length > 0 && (
+            <div className="recommendation-items">
+              {recommendationPlan.suggested_items.map((item) => (
+                <div className="recommendation-item" key={`${item.product_name}-${item.recommended_weight_g}`}>
+                  <strong>{item.product_name}</strong>
+                  <span>{item.recommended_weight_g} г · {item.nutrition.calories} ккал · Б {item.nutrition.protein} · Ж {item.nutrition.fat} · У {item.nutrition.carbs}</span>
+                </div>
+              ))}
+            </div>
+          )}
           <span className="inventory-note"><Check size={13} /> Подсказка учитывает только продукты «в наличии»</span>
         </div>
       </section>
@@ -163,9 +168,15 @@ export default function Today({
                 <div className="entry-emoji">{entry.meal === "Завтрак" ? "🍓" : entry.meal === "Обед" ? "🥗" : entry.meal === "Ужин" ? "🍽️" : "🍏"}</div>
                 <div className="entry-main">
                   <div className="entry-title-row"><strong>{entry.name}</strong><span>{formatTime(entry.createdAt)}</span></div>
+                  {entry.confidence && (
+                    <span className={`confidence-tag confidence-${entry.confidence}`}>
+                      {entry.confidence === "low" ? "Оценка примерная" : entry.confidence === "medium" ? "Порция оценена" : "Вес указан"}
+                    </span>
+                  )}
                   <p>{entry.meal} · {entry.grams} г · {entry.nutrition.protein} Б · {entry.nutrition.fat} Ж · {entry.nutrition.carbs} У</p>
                   {expanded === entry.id && (
                     <>
+                      {entry.assumption && <p className="entry-assumption">{entry.assumption}</p>}
                       <label className="grams-edit">
                         Граммовка
                         <input
