@@ -118,6 +118,34 @@ const makeDishEstimate = (segment: string): AnalyzedFood | undefined => {
   return undefined;
 };
 
+const findFoodForSegment = (segment: string, foods: Food[]): Food | undefined => {
+  const normalizedSegment = segment
+    .toLowerCase()
+    .replace(/\d+(?:[.,]\d+)?\s*(?:кг|грамм(?:а|ов)?|гр|г|шт\.?|штук(?:а|и)?|бан(?:ка|ки|очек)?|цел(?:ый|ая|ые|ых))?/iu, "")
+    .replace(/[^a-zа-яё0-9]+/giu, " ")
+    .trim();
+  if (!normalizedSegment) return undefined;
+
+  const segmentWords = normalizedSegment.split(/\s+/).filter((word) => word.length >= 3);
+  return foods
+    .map((food) => {
+      const name = food.name.toLowerCase();
+      let score = 0;
+      if (name === normalizedSegment) score = 100;
+      else if (normalizedSegment.includes(name) || name.includes(normalizedSegment)) score = 80;
+      else {
+        const nameWords = name.replace(/[^a-zа-яё0-9]+/giu, " ").split(/\s+/);
+        score = nameWords.filter((word) => word.length >= 3 && segmentWords.includes(word)).length * 20;
+        if (segmentWords.some((word) => nameWords.some((nameWord) => nameWord.startsWith(word) || word.startsWith(nameWord)))) {
+          score += 10;
+        }
+      }
+      return { food, score };
+    })
+    .filter((match) => match.score > 0)
+    .sort((left, right) => right.score - left.score)[0]?.food;
+};
+
 const mockParseItems = async (text: string): Promise<AnalyzedFood[]> => {
   await new Promise((resolve) => window.setTimeout(resolve, 350));
   const foods = loadData().foods;
@@ -136,7 +164,7 @@ const mockParseItems = async (text: string): Promise<AnalyzedFood[]> => {
     );
     const food = catalogMatch
       ? foods.find((candidate) => candidate.id === catalogMatch.foodId)
-      : foods.find((candidate) => segment.includes(candidate.name.toLowerCase()));
+      : findFoodForSegment(segment, foods);
     if (!food) continue;
 
     const explicitGrams = amountInText(segment);
