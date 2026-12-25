@@ -87,8 +87,11 @@ const amountInText = (text: string): number | undefined => {
 };
 
 const countInText = (text: string): number => {
-  const match = text.match(/(?:^|\s)(\d+)\s*(?:целый|целая|целых|шт\.?|штук|банка|банки|баночек|яйца?)?/iu);
-  return match ? Math.max(1, Number(match[1])) : 1;
+  const explicit = text.match(/(\d+(?:[.,]\d+)?)\s*(?:цел(?:ая|ое|ый|ых)|шт\.?|штук(?:а|и|)?|бан(?:ка|ки|очек)?|я(?:йц(?:о|а|ей)|ица))/iu);
+  if (explicit) return Math.max(0.5, Number(explicit[1].replace(",", ".")));
+
+  const firstNumber = text.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(?=[а-яё]|$)/iu);
+  return firstNumber ? Math.max(0.5, Number(firstNumber[1].replace(",", "."))) : 1;
 };
 
 const makeDishEstimate = (segment: string): AnalyzedFood | undefined => {
@@ -118,7 +121,7 @@ const makeDishEstimate = (segment: string): AnalyzedFood | undefined => {
 const mockParseItems = async (text: string): Promise<AnalyzedFood[]> => {
   await new Promise((resolve) => window.setTimeout(resolve, 350));
   const foods = loadData().foods;
-  const segments = text.toLowerCase().split(/[,;]|\sи\s|\sплюс\s/iu).map((part) => part.trim()).filter(Boolean);
+  const segments = text.toLowerCase().split(/;\s*|\s*,\s+(?=[а-яёa-z])|\sи\s|\sплюс\s/iu).map((part) => part.trim()).filter(Boolean);
   const parsed: AnalyzedFood[] = [];
 
   for (const segment of segments) {
