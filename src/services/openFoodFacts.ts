@@ -26,7 +26,7 @@ const numberValue = (value: unknown): number => {
 const inferCategory = (name: string): FoodCategory => {
   const text = name.toLowerCase();
   if (/(масло|авокадо|орех|семеч|миндал|фундук|арахис|сливки)/u.test(text)) return "fats";
-  if (/(йогурт|творог|сыр|молоко|куриц|рыб|тунц|лосос|яйц|мяс|говяд|свин)/u.test(text)) return "protein";
+  if (/(йогурт|творог|сыр|молоко|куриц|рыб|тунц|лосос|яйц|мяс|говяд|свин|yogurt|yoghurt|iaurt|โยเกิร์ต|นม)/u.test(text)) return "protein";
   if (/(фрукт|яблок|банан|манго|ягод|овощ|огур|помидор|тома|капуст|морков|броккол|шпина)/u.test(text)) return "produce";
   return "carbs";
 };

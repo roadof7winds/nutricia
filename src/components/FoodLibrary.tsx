@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Plus, Search, ShoppingBasket, X } from "lucide-react";
+import { Check, ChevronRight, Plus, Search, ShoppingBasket, X } from "lucide-react";
 import type { Food, FoodCategory } from "../types";
 import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "../services/openFoodFacts";
 
@@ -26,6 +26,7 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
   const [catalogResults, setCatalogResults] = useState<OpenFoodFactsProduct[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
+  const [selectedCatalogKey, setSelectedCatalogKey] = useState("");
   const availableCount = foods.filter((food) => food.available).length;
 
   const searchCatalog = async () => {
@@ -45,6 +46,7 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
   };
 
   const selectCatalogProduct = (product: OpenFoodFactsProduct) => {
+    setSelectedCatalogKey(`${product.name}-${product.brand}`);
     setForm({
       name: product.brand ? `${product.name} (${product.brand})` : product.name,
       category: product.category,
@@ -68,6 +70,7 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
     setCatalogQuery("");
     setCatalogResults([]);
     setCatalogError("");
+    setSelectedCatalogKey("");
     setAdding(false);
   };
 
@@ -132,14 +135,42 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
             </button>
           </div>
           {catalogError && <p className="catalog-message catalog-error" role="alert">{catalogError}</p>}
+          {catalogLoading && <div className="catalog-loading" role="status"><span /><p>Ищем подходящие продукты...</p></div>}
           {catalogResults.length > 0 && (
             <div className="catalog-results">
-              {catalogResults.map((product) => (
-                <button type="button" key={`${product.name}-${product.brand}`} onClick={() => selectCatalogProduct(product)}>
-                  <span><strong>{product.name}</strong>{product.brand && <small>{product.brand}</small>}</span>
-                  <span>{product.per100g.calories} ккал · Б {product.per100g.protein} · Ж {product.per100g.fat} · У {product.per100g.carbs}</span>
-                </button>
-              ))}
+              <div className="catalog-results-heading">
+                <span>Найденные продукты</span>
+                <small>{catalogResults.length}</small>
+              </div>
+              <div className="catalog-results-list">
+                {catalogResults.map((product) => {
+                  const key = `${product.name}-${product.brand}`;
+                  const selected = selectedCatalogKey === key;
+                  return (
+                    <button
+                      type="button"
+                      className={`catalog-result ${selected ? "catalog-result-selected" : ""}`}
+                      key={key}
+                      onClick={() => selectCatalogProduct(product)}
+                      aria-pressed={selected}
+                    >
+                      <span className="catalog-result-copy">
+                        <strong>{product.name}</strong>
+                        {product.brand && <small>{product.brand}</small>}
+                      </span>
+                      <span className="catalog-result-macros">
+                        <span><b>{product.per100g.calories}</b> ккал</span>
+                        <span>Б <b>{product.per100g.protein}</b></span>
+                        <span>Ж <b>{product.per100g.fat}</b></span>
+                        <span>У <b>{product.per100g.carbs}</b></span>
+                      </span>
+                      <span className="catalog-result-action">
+                        {selected ? <Check size={14} /> : <ChevronRight size={14} />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
           <label>Название<input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Например, сыр фета" /></label>
