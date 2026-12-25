@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Plus, Search, ShoppingBasket, X } from "lucide-react";
 import type { Food, FoodCategory } from "../types";
+import { searchOpenFoodFacts, type OpenFoodFactsProduct } from "../services/openFoodFacts";
 
 type Props = {
   foods: Food[];
@@ -21,7 +22,38 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(emptyFood);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogResults, setCatalogResults] = useState<OpenFoodFactsProduct[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
   const availableCount = foods.filter((food) => food.available).length;
+
+  const searchCatalog = async () => {
+    if (!catalogQuery.trim()) return;
+    setCatalogLoading(true);
+    setCatalogError("");
+    setCatalogResults([]);
+    try {
+      const results = await searchOpenFoodFacts(catalogQuery);
+      setCatalogResults(results);
+      if (results.length === 0) setCatalogError("В базе ничего не найдено. Можно добавить продукт вручную.");
+    } catch (cause) {
+      setCatalogError(cause instanceof Error ? cause.message : "Поиск временно недоступен.");
+    } finally {
+      setCatalogLoading(false);
+    }
+  };
+
+  const selectCatalogProduct = (product: OpenFoodFactsProduct) => {
+    setForm({
+      name: product.brand ? `${product.name} (${product.brand})` : product.name,
+      category: product.category,
+      calories: String(product.per100g.calories),
+      protein: String(product.per100g.protein),
+      fat: String(product.per100g.fat),
+      carbs: String(product.per100g.carbs),
+    });
+  };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -33,6 +65,9 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
       available: true,
     });
     setForm(emptyFood);
+    setCatalogQuery("");
+    setCatalogResults([]);
+    setCatalogError("");
     setAdding(false);
   };
 
@@ -84,6 +119,29 @@ export default function FoodLibrary({ foods, onToggle, onAdd }: Props) {
       {adding && (
         <form className="custom-food-form" onSubmit={submit}>
           <h2>Новый продукт</h2>
+          <div className="catalog-search">
+            <label>Найти в Open Food Facts
+              <input
+                value={catalogQuery}
+                onChange={(event) => setCatalogQuery(event.target.value)}
+                placeholder="Например, фета или гречневый хлеб"
+              />
+            </label>
+            <button type="button" className="catalog-search-button" onClick={() => void searchCatalog()} disabled={catalogLoading || catalogQuery.trim().length < 2}>
+              <Search size={15} /> {catalogLoading ? "Ищу..." : "Найти"}
+            </button>
+          </div>
+          {catalogError && <p className="catalog-message catalog-error" role="alert">{catalogError}</p>}
+          {catalogResults.length > 0 && (
+            <div className="catalog-results">
+              {catalogResults.map((product) => (
+                <button type="button" key={`${product.name}-${product.brand}`} onClick={() => selectCatalogProduct(product)}>
+                  <span><strong>{product.name}</strong>{product.brand && <small>{product.brand}</small>}</span>
+                  <span>{product.per100g.calories} ккал · Б {product.per100g.protein} · Ж {product.per100g.fat} · У {product.per100g.carbs}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <label>Название<input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Например, сыр фета" /></label>
           <label>Категория<select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as FoodCategory })}>{categories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
           <p className="form-subtitle">Пищевая ценность на 100 г</p>

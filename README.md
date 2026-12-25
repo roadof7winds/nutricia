@@ -30,6 +30,7 @@ Workflow `.github/workflows/pages.yml` автоматически собирае
 - `src/utils/nutritionCalc.ts` — Миффлин — Сан-Жеор, цели и расчёт КБЖУ.
 - `src/db/storage.ts` — локальное хранилище, начальная корзина и JSON-резервные копии.
 - `src/services/aiParser.ts` — локальный mock и вызовы OpenAI-совместимого API; выдаёт структурированный анализ, допущения по порциям и рекомендации только из доступных продуктов.
+- `src/services/openFoodFacts.ts` — поиск продуктов и КБЖУ в Open Food Facts с запасным endpoint.
 - `src/components/` — экран дневника, корзина продуктов и профиль.
 - `src/App.tsx` — состояние приложения и нижняя навигация.
 - `public/manifest.json`, `public/sw.js` — установка и офлайн-кэш PWA.

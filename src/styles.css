@@ -155,6 +155,19 @@ h2 { color: var(--ink); font-weight: 560; }
 .custom-food-form, .settings-card { padding: 16px; border: 1px solid #e9ede7; border-radius: 15px; background: #fff; box-shadow: var(--shadow); }
 .custom-food-form h2 { margin-bottom: 12px; font-size: 15px; }
 .custom-food-form > label, .profile-fields label, .stacked-label, .target-input { display: flex; flex-direction: column; gap: 6px; color: #727d73; font-size: 10px; }
+.catalog-search { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+.catalog-search label { display: grid; gap: 6px; color: #727d73; font-size: 10px; }
+.catalog-search input { width: 100%; min-width: 0; box-sizing: border-box; }
+.catalog-search-button { height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 8px; color: #fff; background: #7d9478; font-size: 10px; }
+.catalog-search-button:disabled { opacity: .55; }
+.catalog-results { display: grid; gap: 6px; }
+.catalog-results button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid #e3e8df; border-radius: 9px; color: #647064; background: #fafbf8; text-align: left; }
+.catalog-results button > span:first-child { display: grid; min-width: 0; }
+.catalog-results strong { overflow: hidden; font-size: 10px; text-overflow: ellipsis; }
+.catalog-results small { margin-top: 2px; color: #9aa39a; font-size: 8px; }
+.catalog-results button > span:last-child { flex-shrink: 0; color: #849182; font-size: 9px; }
+.catalog-message { margin: 0; font-size: 9px; }
+.catalog-error { color: #a17661; }
 .custom-food-form input, .custom-food-form select, .profile-fields input, .profile-fields select, .stacked-label input, .stacked-label textarea, .stacked-label select, .target-input input { min-width: 0; width: 100%; padding: 10px 11px; border: 1px solid #e8ece6; border-radius: 8px; color: #48554a; background: #fbfcfa; font-size: 11px; }
 .custom-food-form > label + label { margin-top: 10px; }
 .form-subtitle { margin: 14px 0 8px; color: #879187; font-size: 10px; }
